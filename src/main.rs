@@ -1,14 +1,70 @@
-//! SigmaOS-theme-set — thin CLI entry point.
-//!
-//! The library lives in `src/lib.rs`; this binary only wires argv/stdout.
+#![forbid(unsafe_code)]
 
-use sigmaos_theme_set_lib::{Component, ComponentLifecycle};
+use std::env;
+use std::fs;
+use std::path::Path;
+use std::process;
+
+use sigmaos_theme_set_lib::ThemeSpec;
+
+fn print_usage() {
+    println!(
+        "sigmaos-theme-set {} — SigmaOS .theme Palette Engine\n\n\
+         USAGE:\n\
+         \tsigmaos-theme-set default-css\n\
+         \tsigmaos-theme-set parse <file.theme>\n\
+         \tsigmaos-theme-set apply <file.theme> <target-dir>\n\
+         \tsigmaos-theme-set --help",
+        env!("CARGO_PKG_VERSION")
+    );
+}
 
 fn main() {
-    let mut component = Component::new();
-    if let Err(e) = component.init().and_then(|_| component.run()) {
-        eprintln!("SigmaOS-theme-set: {e}");
-        std::process::exit(1);
+    let args: Vec<String> = env::args().skip(1).collect();
+    let cmd = args.first().map(String::as_str).unwrap_or("--help");
+    match cmd {
+        "-h" | "--help" | "help" => print_usage(),
+        "default-css" => print!("{}", ThemeSpec::default_dark().to_css_vars()),
+        "parse" => {
+            let Some(path) = args.get(1) else {
+                eprintln!("Usage: sigmaos-theme-set parse <file.theme>");
+                process::exit(2);
+            };
+            let raw = fs::read_to_string(path).unwrap_or_else(|e| {
+                eprintln!("Failed to read {path}: {e}");
+                process::exit(1);
+            });
+            match ThemeSpec::parse(&raw) {
+                Ok(spec) => println!("{}", spec.to_css_vars()),
+                Err(err) => {
+                    eprintln!("Parse error: {err}");
+                    process::exit(1);
+                }
+            }
+        }
+        "apply" => {
+            if args.len() < 3 {
+                eprintln!("Usage: sigmaos-theme-set apply <file.theme> <target-dir>");
+                process::exit(2);
+            }
+            let raw = fs::read_to_string(&args[1]).unwrap_or_else(|e| {
+                eprintln!("Failed to read {}: {e}", args[1]);
+                process::exit(1);
+            });
+            let spec = ThemeSpec::parse(&raw).unwrap_or_else(|e| {
+                eprintln!("Invalid theme: {e}");
+                process::exit(1);
+            });
+            if let Err(err) = spec.apply_to_dir(Path::new(&args[2])) {
+                eprintln!("Apply failed: {err}");
+                process::exit(1);
+            }
+            println!("Applied theme '{}' to {}", spec.name, args[2]);
+        }
+        other => {
+            eprintln!("Unknown command: {other}");
+            print_usage();
+            process::exit(2);
+        }
     }
-    println!("SigmaOS-theme-set: ok");
 }

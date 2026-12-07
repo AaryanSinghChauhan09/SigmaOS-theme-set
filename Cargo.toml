@@ -4,10 +4,10 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
 authors = ["SigmaOS Contributors"]
-description = "SigmaOS component: SigmaOS-theme-set"
+description = "Native theme-set CLI and .theme palette engine for SigmaOS"
 repository = "https://github.com/AaryanSinghChauhan09/SigmaOS-theme-set"
 license = "GPL-3.0-or-later"
-keywords = ["sigmaos", "os", "systems"]
+keywords = ["sigmaos", "theme", "desktop"]
 categories = ["os"]
 publish = false
 
@@ -16,17 +16,6 @@ name = "sigmaos_theme_set_lib"
 path = "src/lib.rs"
 crate-type = ["rlib"]
 
-[dependencies]
-thiserror = "1.0"
-log = "0.4"
-
-[dev-dependencies]
-pretty_assertions = "1.4"
-
-[features]
-default = []
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
+[[bin]]
+name = "sigmaos-theme-set"
+path = "src/main.rs"

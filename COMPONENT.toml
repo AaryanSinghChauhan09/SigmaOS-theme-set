@@ -1,17 +1,17 @@
 [component]
 name = "SigmaOS-theme-set"
 tier = 2
-stability = "scaffold"
+stability = "beta"
 language = "rust"
 license = "GPL-3.0-or-later"
 description = "Native theme-set CLI and .theme palette engine for SigmaOS"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["theme-set", "palette-engine"]
 depends_on = []
 
 [maturity]
-status = "Scaffold"
-test_evidence = "Compiles and passes AAA unit tests"
-next_milestone = "Hardware and runtime integration"
+status = "Implemented"
+test_evidence = "cargo test (AAA unit + integration tests), clippy -D warnings, fmt --check"
+next_milestone = "Compositor IPC reload hook"
