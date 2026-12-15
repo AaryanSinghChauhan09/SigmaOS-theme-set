@@ -5,7 +5,7 @@ use std::fs;
 use std::path::Path;
 use std::process;
 
-use sigmaos_theme_set_lib::ThemeSpec;
+use sigmaos_theme_set_lib::{PaletteSpec, ThemeSpec};
 
 fn print_usage() {
     println!(
@@ -14,6 +14,8 @@ fn print_usage() {
          \tsigmaos-theme-set default-css\n\
          \tsigmaos-theme-set parse <file.theme>\n\
          \tsigmaos-theme-set apply <file.theme> <target-dir>\n\
+         \tsigmaos-theme-set palette-css <colors-file>\n\
+         \tsigmaos-theme-set render <colors-file> <templates-dir> <out-dir>\n\
          \tsigmaos-theme-set --help",
         env!("CARGO_PKG_VERSION")
     );
@@ -60,6 +62,46 @@ fn main() {
                 process::exit(1);
             }
             println!("Applied theme '{}' to {}", spec.name, args[2]);
+        }
+        "palette-css" => {
+            let Some(path) = args.get(1) else {
+                eprintln!("Usage: sigmaos-theme-set palette-css <colors-file>");
+                process::exit(2);
+            };
+            let raw = fs::read_to_string(path).unwrap_or_else(|e| {
+                eprintln!("Failed to read {path}: {e}");
+                process::exit(1);
+            });
+            match PaletteSpec::parse(&raw) {
+                Ok(palette) => print!("{}", palette.to_css_vars()),
+                Err(err) => {
+                    eprintln!("Palette error: {err}");
+                    process::exit(1);
+                }
+            }
+        }
+        "render" => {
+            if args.len() < 4 {
+                eprintln!(
+                    "Usage: sigmaos-theme-set render <colors-file> <templates-dir> <out-dir>"
+                );
+                process::exit(2);
+            }
+            let raw = fs::read_to_string(&args[1]).unwrap_or_else(|e| {
+                eprintln!("Failed to read {}: {e}", args[1]);
+                process::exit(1);
+            });
+            let palette = PaletteSpec::parse(&raw).unwrap_or_else(|e| {
+                eprintln!("Invalid palette: {e}");
+                process::exit(1);
+            });
+            match palette.render_dir(Path::new(&args[2]), Path::new(&args[3])) {
+                Ok(n) => println!("Rendered {n} templates to {}", args[3]),
+                Err(err) => {
+                    eprintln!("Render failed: {err}");
+                    process::exit(1);
+                }
+            }
         }
         other => {
             eprintln!("Unknown command: {other}");

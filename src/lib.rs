@@ -162,6 +162,112 @@ impl ThemeSpec {
     }
 }
 
+/// Semantic palette parsed from `colors.toml`-style `key = "#RRGGBB"` files
+/// (the layout used by upstream opinionated distros: accent, background,
+/// foreground, ANSI colors, bright_* variants, mode).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaletteSpec {
+    pub mode: Option<ColorScheme>,
+    pub colors: BTreeMap<String, String>,
+}
+
+impl PaletteSpec {
+    /// Parses `key = value` lines. Every value must be `#RRGGBB` except the
+    /// optional `mode = "dark"|"light"` key. Quoted and unquoted values accepted.
+    pub fn parse(content: &str) -> Result<Self, ThemeError> {
+        let mut mode = None;
+        let mut colors = BTreeMap::new();
+        for raw_line in content.lines() {
+            let line = raw_line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let Some((k, v)) = line.split_once('=') else {
+                continue;
+            };
+            let key = k.trim().to_string();
+            let val = v.trim().trim_matches('"').trim_matches('\'').to_string();
+            if key == "mode" {
+                mode = match val.as_str() {
+                    "dark" => Some(ColorScheme::Dark),
+                    "light" => Some(ColorScheme::Light),
+                    _ => return Err(ThemeError::MissingField("mode must be dark|light")),
+                };
+                continue;
+            }
+            if !key.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+                || !key
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+            {
+                return Err(ThemeError::Io(format!("invalid palette key: {key}")));
+            }
+            validate_hex(&key, &val)?;
+            colors.insert(key, val);
+        }
+        if colors.is_empty() {
+            return Err(ThemeError::MissingField("palette colors"));
+        }
+        Ok(Self { mode, colors })
+    }
+
+    /// Substitutes `{{ key }}` / `{{key}}` tokens in a template with palette
+    /// colors. Unknown tokens are left untouched so shared templates degrade
+    /// gracefully across palettes.
+    pub fn render(&self, template: &str) -> String {
+        let mut out = template.to_string();
+        for (key, value) in &self.colors {
+            for token in [
+                format!("{{{{{key}}}}}"),
+                format!("{{{{ {key} }}}}"),
+                format!("{{{{  {key}  }}}}"),
+            ] {
+                out = out.replace(&token, value);
+            }
+        }
+        out
+    }
+
+    /// Renders CSS custom properties for every palette entry.
+    pub fn to_css_vars(&self) -> String {
+        let mut out = String::from("/* SigmaOS Palette */\n:root {\n");
+        if let Some(mode) = self.mode {
+            out.push_str(&format!("  --sigma-scheme: {};\n", mode.as_str()));
+        }
+        for (k, v) in &self.colors {
+            out.push_str(&format!("  --sigma-{k}: {v};\n"));
+        }
+        out.push_str("}\n");
+        out
+    }
+
+    /// Renders every `*.tpl` file in `tpl_dir` into `out_dir`, stripping the
+    /// `.tpl` suffix. Returns the number of files rendered.
+    pub fn render_dir(&self, tpl_dir: &Path, out_dir: &Path) -> Result<usize, ThemeError> {
+        let entries = fs::read_dir(tpl_dir).map_err(|e| ThemeError::Io(e.to_string()))?;
+        fs::create_dir_all(out_dir).map_err(|e| ThemeError::Io(e.to_string()))?;
+        let mut rendered = 0usize;
+        for entry in entries {
+            let entry = entry.map_err(|e| ThemeError::Io(e.to_string()))?;
+            let path = entry.path();
+            if path.extension().is_some_and(|e| e == "tpl") {
+                let raw = fs::read_to_string(&path).map_err(|e| ThemeError::Io(e.to_string()))?;
+                let name = path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|n| n.trim_end_matches(".tpl").to_string())
+                    .ok_or_else(|| {
+                        ThemeError::Io(format!("invalid template name: {}", path.display()))
+                    })?;
+                fs::write(out_dir.join(name), self.render(&raw))
+                    .map_err(|e| ThemeError::Io(e.to_string()))?;
+                rendered += 1;
+            }
+        }
+        Ok(rendered)
+    }
+}
+
 fn validate_hex(key: &str, value: &str) -> Result<(), ThemeError> {
     let valid = value.len() == 7
         && value.starts_with('#')
