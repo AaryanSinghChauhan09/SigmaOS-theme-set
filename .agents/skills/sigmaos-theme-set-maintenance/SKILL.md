@@ -1,6 +1,6 @@
 ---
 name: sigmaos-theme-set-maintenance
-description: Maintain SigmaOS-theme-set (system): Native theme-set CLI and .theme palette engine for SigmaOS
+description: "Maintain SigmaOS-theme-set (system): Native theme-set CLI and .theme palette engine for SigmaOS"
 ---
 
 # SigmaOS-theme-set Maintenance & Parity Skill
