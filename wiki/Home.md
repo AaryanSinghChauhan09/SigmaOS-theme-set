@@ -1,11 +1,15 @@
 # SigmaOS-theme-set Wiki
 
-## Overview
-`SigmaOS-theme-set` is the native Rust `.theme` parser, validator, and CSS/environment palette generator for SigmaOS desktop and web surfaces.
+Welcome to the SigmaOS-theme-set documentation.
 
-## Build & Test (AAA)
-```sh
-cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test
-```
+Native theme-set CLI and .theme palette engine for SigmaOS.
+
+## Pages
+
+- [theme-set_Wiki](theme-set_Wiki.md)
+
+## Quick links
+
+- [README](../README.md) — quick-start and usage
+- [COMPONENT.toml](../COMPONENT.toml) — SigmaOS component metadata
+- [STATUS.md](../STATUS.md) — component status and agent notes
