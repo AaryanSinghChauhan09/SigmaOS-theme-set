@@ -25,12 +25,12 @@ Use this skill whenever modifying `SigmaOS-theme-set` code, tests, manifests, or
 
 ## 2. Current Status
 
-- **Working State:** Not recorded
-- **Maturity:** Not recorded
-- **Test Evidence:** Not recorded
-- **Next Milestone:** Not recorded
-- **CI Workflows:** Not recorded
-- **Git State:** Not recorded
+- **Working State:** Implemented — see STATUS.md
+- **Maturity:** Implemented
+- **Test Evidence:** cargo test (AAA unit + integration tests), clippy -D warnings, fmt --check
+- **Next Milestone:** Compositor IPC reload hook
+- **CI Workflows:** component-ci.yml
+- **Git State:** `main` @ 3122b41; uncommitted changes present
 
 ## 3. Rules & Guidelines
 
