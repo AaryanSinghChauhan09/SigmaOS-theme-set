@@ -6,7 +6,7 @@ Native theme-set CLI and .theme palette engine for SigmaOS
 
 SigmaOS-theme-set is a SigmaOS component. **Language:** rust · **Tier:** 2 · **Stability:** beta
 
-**Provides:** `theme-set` `palette-engine`
+**Provides:** `theme-set`, `palette-engine`
 
 **Depends on:** (none)
 
