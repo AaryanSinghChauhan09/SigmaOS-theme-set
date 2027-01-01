@@ -89,7 +89,7 @@ Section: utils
 Priority: optional
 Depends: libc6
 Description: Native theme-set CLI and .theme palette engine for SigmaOS
- Native theme-set CLI and .theme palette engine for SigmaOS
+ SigmaOS component: Native theme-set CLI and .theme palette engine for SigmaOS
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
