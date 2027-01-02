@@ -1,6 +1,7 @@
 ## SigmaOS-theme-set
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-theme-set — Development Plan
 - [theme-set_Wiki](theme-set_Wiki.md) — SigmaOS-theme-set Component Wiki
 
 ## Fleet
